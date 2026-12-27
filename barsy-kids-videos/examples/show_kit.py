@@ -3292,3 +3292,182 @@ def penny_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **
     return img
 
 FRIEND_PITCH["penny"] = 1.22
+
+
+# ---------------- OSCAR THE OTTER (2026-12-28 friend) ----------------
+# a round CHOCOLATE-BROWN otter pup with a cream face, cream tummy, puffy cream cheeks with a shiny dark nose and
+# springy whiskers, small round ears, big sky-blue eyes, rosy cheeks, little webbed paws, a long tapered tail and his
+# signature: a TEAL BANDANA with white polka dots round his neck. Super power: JUGGLING (juggle=0..1: three bright balls
+# - or anything else he catches - fly in loops above his paws; he catches ANYTHING that falls and keeps it in the air).
+# Catchphrase "Squeak-squeak... JUGGLE TIME!"; signature sound = two squeaks + bink-bonk-bink + a ding (oscar_juggle_sfx).
+OS_B = (150, 95, 55); OS_BD = (105, 62, 35); OS_C = (248, 228, 195); OS_N = (60, 35, 25)
+OS_T = (25, 170, 175); OS_TD = (15, 120, 125); OS_IR = (70, 150, 230)
+OS_LW, OS_LH = 1000, 1300
+_OS_CX, _OS_FT = 500, 1280
+OS_BALLS = ((240, 60, 60), (255, 200, 40), (60, 130, 235))
+
+def oscar_ball_pos(k, t, n=3, cx=_OS_CX, top=260, h=230, w=300):
+    """layer coords of juggled item k (of n) at time t: a cascade loop above the head."""
+    ph = (t * 1.6 + k / n) % 1.0
+    if ph < 0.5:
+        q = ph / 0.5; x = cx - w / 2 + w * q; y = top + h - 4 * h * q * (1 - q)
+    else:
+        q = (ph - 0.5) / 0.5; x = cx + w / 2 - w * q; y = top + h + 40 * math.sin(math.pi * q)
+    return x, y
+
+def oscar_layer(s=1.0, t=0.0, mouth=0.0, laugh=False, blink=False, look=(0, 0), arm=30, arm_l=-30, run=0.0,
+                brows=0, shock=False, wink=False, juggle=0.0, balls=None):
+    """arm / arm_l: 0 down, 90 out, 170 up. juggle 0..1 = paws up + balls looping over his head (balls = list of
+    (r, g, b) colours, default red/yellow/blue). Unmirrored Oscar faces the viewer."""
+    Kx = 2; jg = clamp(juggle)
+    L = Image.new("RGBA", (OS_LW * Kx, OS_LH * Kx), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    def E(x0, y0, x1, y1, **kw):
+        if "width" in kw: kw["width"] = int(kw["width"] * Kx)
+        d.ellipse([x0 * Kx, y0 * Kx, max(x0 + 1, x1) * Kx, max(y0 + 1, y1) * Kx], **kw)
+    def C(x, y, r, **kw): E(x - r, y - r, x + r, y + r, **kw)
+    def LN(pts, c, w): d.line([(x * Kx, y * Kx) for x, y in pts], fill=c, width=max(1, int(w * Kx)), joint="curve")
+    def PG(pts, **kw): d.polygon([(x * Kx, y * Kx) for x, y in pts], **kw)
+    cx, ft = _OS_CX, _OS_FT
+    bob = 7 * math.sin(t * 3.2); Y = 200
+    if jg > 0.05: arm, arm_l = 150 + 20 * math.sin(t * 10), -150 - 20 * math.sin(t * 10 + 1)
+    # ---- long tapered otter tail (behind, curling up to the right) ----
+    tw = 10 * math.sin(t * 2.5); pts = []
+    for k in range(16):
+        q = k / 15; pts.append((cx + 140 + 250 * q, Y + 970 + bob - 30 * q - 200 * q * q + tw * q))
+    up_, dn_ = [], []
+    for k, (px_, py_) in enumerate(pts):
+        q = k / 15; j0, j1 = max(0, k - 1), min(15, k + 1)
+        tx_, ty_ = pts[j1][0] - pts[j0][0], pts[j1][1] - pts[j0][1]; nl = math.hypot(tx_, ty_) or 1
+        w = 62 - 48 * q
+        up_.append((px_ - ty_ / nl * w, py_ + tx_ / nl * w)); dn_.append((px_ + ty_ / nl * w, py_ - tx_ / nl * w))
+    PG(up_ + dn_[::-1], fill=OS_B, outline=OUTL, width=8 * Kx)
+    C(pts[-1][0], pts[-1][1], 14, fill=OS_B, outline=OUTL, width=7); C(pts[-1][0], pts[-1][1], 9, fill=OS_B)
+    # ---- legs + webbed feet ----
+    for sx in (-1, 1):
+        lift = 36 * max(0.0, math.sin(t * 12 + (0 if sx < 0 else math.pi))) * run
+        x0 = cx + sx * 115; y1 = ft - lift
+        E(x0 - 70, Y + 880 + bob - lift, x0 + 70, y1 - 20, fill=OS_B, outline=OUTL, width=8)
+        E(x0 - 85 + sx * 10, y1 - 55, x0 + 85 + sx * 10, y1 + 4, fill=OS_BD, outline=OUTL, width=8)
+        for k in (-1, 0, 1): LN([(x0 + sx * 10 + 40 * k, y1 - 30), (x0 + sx * 10 + 48 * k, y1 - 4)], OUTL, 5)
+    # ---- body ----
+    by = Y + 730 + bob
+    E(cx - 250, by - 250, cx + 250, by + 230, fill=OS_B, outline=OUTL, width=9)
+    E(cx - 165, by - 150, cx + 165, by + 205, fill=OS_C)
+    # ---- arms with webbed paws ----
+    def limb(sx, ang):
+        a = math.radians(ang); sh = (cx + sx * 205, Y + 610 + bob); Ln = 165
+        hx, hy = sh[0] + sx * Ln * math.sin(a), sh[1] + Ln * math.cos(a)
+        LN([sh, (hx, hy)], OUTL, 80); LN([sh, (hx, hy)], OS_B, 64)
+        C(hx, hy, 42, fill=OS_BD, outline=OUTL, width=7)
+        ux, uy = (hx - sh[0]) / Ln, (hy - sh[1]) / Ln; px_, py_ = -uy, ux
+        for k in (-1, 0, 1):
+            LN([(hx + ux * 18 + px_ * 16 * k, hy + uy * 18 + py_ * 16 * k), (hx + ux * 40 + px_ * 20 * k, hy + uy * 40 + py_ * 20 * k)], OUTL, 5)
+    limb(-1, -arm_l); limb(1, arm)
+    # ---- teal polka-dot bandana (signature) ----
+    ny = Y + 545 + bob
+    PG([(cx - 200, ny - 20), (cx + 200, ny - 20), (cx + 185, ny + 40), (cx + 40, ny + 70), (cx, ny + 150), (cx - 40, ny + 70), (cx - 185, ny + 40)],
+       fill=OS_T, outline=OUTL, width=8 * Kx)
+    for (dx, dy) in ((-130, 15), (-60, 35), (20, 30), (100, 22), (160, 8), (-5, 95), (-100, -2)):
+        C(cx + dx, ny + dy, 11, fill=(255, 255, 255))
+    E(cx + 120, ny - 40, cx + 200, ny + 20, fill=OS_T, outline=OUTL, width=7); E(cx + 175, ny - 55, cx + 255, ny + 5, fill=OS_TD, outline=OUTL, width=7)
+    # ---- head ----
+    hx0, hy0 = cx, Y + 340 + bob
+    for sx in (-1, 1):
+        C(hx0 + sx * 190, hy0 - 140, 52, fill=OS_B, outline=OUTL, width=8); C(hx0 + sx * 190, hy0 - 140, 28, fill=OS_BD)
+    E(hx0 - 240, hy0 - 210, hx0 + 240, hy0 + 200, fill=OS_B, outline=OUTL, width=9)
+    E(hx0 - 190, hy0 - 120, hx0 + 190, hy0 + 190, fill=OS_C)
+    lx_, ly_ = look
+    shut_all = laugh or blink
+    for sx in (-1, 1):
+        ex, ey = hx0 + sx * 95, hy0 - 40
+        shut = shut_all or (wink and sx == 1)
+        if laugh: d.arc([(ex - 46) * Kx, (ey - 12) * Kx, (ex + 46) * Kx, (ey + 42) * Kx], 200, 340, fill=OUTL, width=11 * Kx)
+        elif shut: d.arc([(ex - 46) * Kx, (ey - 26) * Kx, (ex + 46) * Kx, (ey + 22) * Kx], 20, 160, fill=OUTL, width=10 * Kx)
+        else:
+            rr = 1.12 if shock else 1.0
+            E(ex - 54 * rr, ey - 64 * rr, ex + 54 * rr, ey + 64 * rr, fill=(255, 255, 255), outline=OUTL, width=7)
+            ix, iy = ex + lx_ * 0.8, ey + ly_ * 0.8 + 6
+            C(ix, iy, 38, fill=OS_IR); C(ix, iy, 22, fill=(15, 20, 35))
+            C(ix + 12, iy - 15, 12, fill=(255, 255, 255)); C(ix - 9, iy + 12, 6, fill=(255, 255, 255))
+        lift = 22 if brows == 1 else 0; sad = brows == 2
+        d.arc([(ex - 46) * Kx, (ey - 118 - lift) * Kx, (ex + 46) * Kx, (ey - 82 - lift) * Kx],
+              200 + (20 * sx if sad else 0), 340 + (20 * sx if sad else 0), fill=OUTL, width=8 * Kx)
+    bl = Image.new("RGBA", L.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(bl)
+    for sx in (-1, 1): bd.ellipse([(hx0 + sx * 165 - 34) * Kx, (hy0 + 40) * Kx, (hx0 + sx * 165 + 34) * Kx, (hy0 + 76) * Kx], fill=(255, 120, 130, 170))
+    L.alpha_composite(bl); d = ImageDraw.Draw(L)
+    # ---- muzzle: two puffy cheeks + nose + whiskers ----
+    my = hy0 + 70
+    for sx in (-1, 1): E(hx0 + sx * 55 - 75, my - 50, hx0 + sx * 55 + 75, my + 55, fill=(255, 240, 215), outline=OUTL, width=6)
+    E(hx0 - 50, my - 78, hx0 + 50, my - 18, fill=OS_N, outline=OUTL, width=6); E(hx0 - 30, my - 70, hx0 - 6, my - 56, fill=(160, 140, 135))
+    wig = 6 * math.sin(t * 5)
+    for sx in (-1, 1):
+        for k in (-1, 0, 1): LN([(hx0 + sx * 110, my + 10 * k), (hx0 + sx * 230, my - 20 + 28 * k + wig * sx)], OUTL, 4)
+    op = 0.0 if not (mouth > 0.08 or shock or laugh) else (0.85 if laugh else max(mouth, 0.7 if shock else 0))
+    if op > 0:
+        E(hx0 - 52, my + 40, hx0 + 52, my + 70 + 70 * op, fill=(150, 40, 50), outline=OUTL, width=7)
+        E(hx0 - 28, my + 55 + 35 * op, hx0 + 28, my + 70 + 60 * op, fill=(255, 120, 140))
+    else:
+        d.arc([(hx0 - 50) * Kx, (my + 10) * Kx, (hx0 + 50) * Kx, (my + 60) * Kx], 25, 155, fill=OUTL, width=7 * Kx)
+    # ---- juggled balls looping over his head ----
+    if jg > 0.05:
+        cols = list(balls) if balls else list(OS_BALLS)
+        for k, col in enumerate(cols):
+            bx_, by_ = oscar_ball_pos(k, t, len(cols), cx, Y - 170, 260, 330)
+            by_ = by_ + (1 - jg) * 300
+            C(bx_, by_, 44, fill=col, outline=OUTL, width=7); C(bx_ - 14, by_ - 16, 11, fill=(255, 255, 255))
+    return L.resize((max(2, int(OS_LW * s)), max(2, int(OS_LH * s))), Image.LANCZOS)
+
+def oscar(img, x, base, s=0.42, t=0.0, mirror=False, tilt=0.0, hop=0.0, **kw):
+    """paste Oscar with his feet at (x, base)."""
+    L = oscar_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    up = hop * 70 * s / 0.5 * abs(math.sin(t * 7)) if hop > 0 else 0.0
+    if abs(tilt) > 0.1: L = L.rotate(tilt, resample=Image.BICUBIC, center=(L.width / 2, L.height * 0.97))
+    img.paste(L, (int(x - L.width / 2), int(base - L.height + (OS_LH - _OS_FT) * s - up)), L)
+    return L
+
+def oscar_head_top(x, base, s): return x, base - (_OS_FT - 340) * s
+def oscar_head(x, base, s): return x, base - (_OS_FT - 540) * s
+def oscar_catch(x, base, s, mirror=False): return x, base - (_OS_FT - 230) * s     # centre of his juggling loop (scene coords)
+
+def _squeak(dur=0.12, f0=1900.0):
+    n = int(dur * SR); tt = np.arange(n) / SR; f = f0 * (1 + 0.35 * np.sin(np.pi * tt / dur))
+    ph = 2 * np.pi * np.cumsum(f) / SR; env = np.sin(np.pi * np.minimum(1, tt / dur)) ** 1.2
+    return (np.sin(ph) * 0.8 + 0.2 * np.sin(ph * 2)) * env
+
+def _bink(f, dur=0.18):
+    n = int(dur * SR); tt = np.arange(n) / SR
+    return (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(2 * np.pi * f * 2.76 * tt)) * np.exp(-tt * 22)
+
+def oscar_juggle(amp=0.2):
+    """'squeak-squeak... JUGGLE TIME!': two squeaks, bink-bonk-bink and a sparkly ding."""
+    dur = 1.5; out = np.zeros(int(dur * SR)); tt = np.arange(len(out)) / SR
+    for st, f in ((0.0, 1900.0), (0.16, 2200.0)):
+        q = _squeak(0.11, f); a = int(st * SR); out[a:a + len(q)] += q * 0.5
+    for k, f in enumerate((660.0, 520.0, 780.0)):
+        q = _bink(f); a = int((0.45 + 0.17 * k) * SR); out[a:a + len(q)] += q * 0.6
+    for k, f in enumerate((1568.0, 2093.0, 2637.0)):
+        a = int((1.0 + 0.07 * k) * SR); sg = tt[:len(out) - a]
+        out[a:] += np.sin(2 * np.pi * f * sg) * np.exp(-sg * 6) * 0.2
+    return out * amp
+
+def oscar_juggle_sfx(mix, st, amp=0.2): mix.add(st, oscar_juggle(amp))
+def oscar_squeak_sfx(mix, st, amp=0.12, n=2):
+    for k in range(n): mix.add(st + 0.16 * k, _squeak(0.11, 1900.0 + 250 * k) * amp)
+def oscar_binks_sfx(mix, st, amp=0.12, n=4, gap=0.31):
+    for k in range(n): mix.add(st + gap * k, _bink((660.0, 520.0, 780.0, 600.0)[k % 4]) * amp)
+
+def oscar_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **kw):
+    """Oscar with a thick white sticker outline (covers/thumbnails)."""
+    from PIL import ImageFilter
+    L = oscar_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    if abs(tilt) > 0.1: L = L.rotate(tilt, expand=True, resample=Image.BICUBIC)
+    bb = L.getbbox()
+    if bb: L = L.crop((bb[0], bb[1], bb[2], bb[3]))
+    m = Image.fromarray((np.array(L)[:, :, 3] > 160).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(outline * 2 + 1))
+    W2 = Image.new("RGBA", L.size, (255, 255, 255, 0)); W2.putalpha(m)
+    pos = (int(x - L.width / 2), int(feet - L.height)); img.paste(W2, pos, W2); img.paste(L, pos, L)
+    return img
+
+FRIEND_PITCH["oscar"] = 1.16

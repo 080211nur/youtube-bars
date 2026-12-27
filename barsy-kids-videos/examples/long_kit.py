@@ -300,3 +300,22 @@ def found_burst(d, x, y, q, r=90):
         d.line([(x + r0 * math.cos(a), y + r0 * math.sin(a)), (x + r1 * math.cos(a), y + r1 * math.sin(a))], fill=OUTL, width=14)
         d.line([(x + r0 * math.cos(a), y + r0 * math.sin(a)), (x + r1 * math.cos(a), y + r1 * math.sin(a))], fill=YEL, width=8)
     B.star(d, x, y, 34 * (1 - q * 0.3), YEL)
+
+
+# ---------------- Oscar the Otter (2026-12-28) ----------------
+OSC = (10, 140, 150)
+def squeak(mix, st, amp=0.12, n=2): S.oscar_squeak_sfx(mix, st, amp, n)
+def juggle(mix, st, amp=0.2): S.oscar_juggle_sfx(mix, st, amp)
+def binks(mix, st, amp=0.12, n=4, gap=0.31): S.oscar_binks_sfx(mix, st, amp, n, gap)
+def juggle_loop(d, x, y, t, items, w=260, h=220, draw=None):
+    """draw `items` looping in a juggling cascade centred at scene (x, y) (y = bottom of the loop).
+    items: list of colours (balls) or of any objects passed to draw(d, ix, iy, item, k)."""
+    n = len(items)
+    for k, it in enumerate(items):
+        ph = (t * 1.6 + k / n) % 1.0
+        if ph < 0.5: q = ph / 0.5; ix = x - w / 2 + w * q; iy = y - 4 * h * q * (1 - q)
+        else: q = (ph - 0.5) / 0.5; ix = x + w / 2 - w * q; iy = y + 30 * math.sin(math.pi * q)
+        if draw is not None: draw(d, ix, iy, it, k)
+        else:
+            d.ellipse([ix - 22, iy - 22, ix + 22, iy + 22], fill=it, outline=OUTL, width=4)
+            d.ellipse([ix - 12, iy - 14, ix - 4, iy - 6], fill=(255, 255, 255))

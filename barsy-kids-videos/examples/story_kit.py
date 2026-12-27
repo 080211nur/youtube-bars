@@ -37,7 +37,7 @@ class Timeline:
     def table(self): return [(n, round(self.start[n], 1), self.dur[n]) for n in self.names]
 
 # ---------------- voices (babble, no recorded words needed) ----------------
-F0 = {"kid": 470, "papa": 205, "maple": 640, "pip": 560, "lulu": 720, "clover": 660, "ellie": 520, "gus": 400, "kip": 560, "dottie": 700, "ollie": 430, "rory": 520, "ziggy": 500, "tula": 600, "dex": 540, "cammy": 580, "fizz": 700, "poppy": 600, "sunny": 720, "penny": 680, "frog": 780, "star": 900, "all": 470}
+F0 = {"kid": 470, "papa": 205, "maple": 640, "pip": 560, "lulu": 720, "clover": 660, "ellie": 520, "gus": 400, "kip": 560, "dottie": 700, "ollie": 430, "rory": 520, "ziggy": 500, "tula": 600, "dex": 540, "cammy": 580, "fizz": 700, "poppy": 600, "sunny": 720, "penny": 680, "oscar": 620, "frog": 780, "star": 900, "all": 470}
 def syllables(txt):
     w = [x for x in txt.replace("-", " ").split() if any(c.isalpha() for c in x)]
     n = 0
@@ -136,6 +136,7 @@ FZPOSE = ("arm", "arm_l", "mouth", "laugh", "blink", "look", "brows", "run", "sh
 PLPOSE = ("arm", "arm_l", "mouth", "laugh", "blink", "look", "brows", "run", "shock", "wink", "fluff", "hum")
 SUPOSE = ("arm", "arm_l", "mouth", "laugh", "blink", "look", "brows", "run", "shock", "wink", "splash", "ring")
 PNPOSE = ("arm", "arm_l", "mouth", "laugh", "blink", "look", "brows", "run", "shock", "wink", "sniff", "hat")
+OSPOSE = ("arm", "arm_l", "mouth", "laugh", "blink", "look", "brows", "run", "shock", "wink", "juggle", "balls")
 
 class Scene:
     def __init__(self, t, beat, u, dur, W, H):
@@ -168,6 +169,7 @@ def head_top(a):
     if k == "poppy": return S.poppy_head_top(a["x"], a["feet"], s)
     if k == "sunny": return S.sunny_head_top(a["x"], a["feet"], s)
     if k == "penny": return S.penny_head_top(a["x"], a["feet"], s)
+    if k == "oscar": return S.oscar_head_top(a["x"], a["feet"], s)
     if k == "frog": return a["x"], a["feet"] - 260 * s
     if k == "star": return a["x"], a["feet"] - a["s"] * 1.1
     return a["x"], a["feet"] - 300
@@ -415,6 +417,18 @@ def draw_actor(img, a, t, M):
             img.paste(L, (int(a["x"] - L.width / 2), int(cy - L.height / 2)), L)
         else:
             S.penny(img, a["x"], a["feet"], a["s"], t, mirror=a.get("mirror", False), tilt=a.get("tilt", 0.0), hop=a.get("hop", 0.0), **kw)
+    elif k == "oscar":
+        kw = {p: a[p] for p in OSPOSE if p in a}
+        if "mouth" not in kw: kw["mouth"] = B.mouth_at(M.get("oscar"), t)
+        if kw.get("laugh") and kw["mouth"] > 0.2: kw["laugh"] = False
+        rot = a.get("rot", 0.0)
+        if abs(rot) > 0.5:
+            L = S.oscar_layer(a["s"], t, **kw)
+            if a.get("mirror"): L = L.transpose(Image.FLIP_LEFT_RIGHT)
+            L = L.rotate(rot, expand=True, resample=Image.BICUBIC); cy = a.get("cy", a["feet"] - S.OS_LH * a["s"] / 2)
+            img.paste(L, (int(a["x"] - L.width / 2), int(cy - L.height / 2)), L)
+        else:
+            S.oscar(img, a["x"], a["feet"], a["s"], t, mirror=a.get("mirror", False), tilt=a.get("tilt", 0.0), hop=a.get("hop", 0.0), **kw)
     elif k == "cammy":
         kw = {p: a[p] for p in CAMPOSE if p in a}
         if "mouth" not in kw: kw["mouth"] = B.mouth_at(M.get("cammy"), t)
@@ -433,7 +447,7 @@ def draw_actor(img, a, t, M):
 
 def shadow(d, a, gy, col):
     if a.get("hide") or a.get("noshadow"): return
-    k = a["kind"]; w = {"papa": 300, "kid": 260, "maple": 250, "pip": 250, "lulu": 200, "clover": 230, "ellie": 300, "gus": 230, "kip": 250, "dottie": 210, "ollie": 260, "rory": 270, "ziggy": 260, "tula": 320, "dex": 290, "cammy": 300, "fizz": 220, "poppy": 300, "sunny": 290, "penny": 290, "frog": 200, "star": 0, "custom": 0}[k] * a["s"] / (0.74 if k == "papa" else 0.62 if k == "kid" else 0.5)
+    k = a["kind"]; w = {"papa": 300, "kid": 260, "maple": 250, "pip": 250, "lulu": 200, "clover": 230, "ellie": 300, "gus": 230, "kip": 250, "dottie": 210, "ollie": 260, "rory": 270, "ziggy": 260, "tula": 320, "dex": 290, "cammy": 300, "fizz": 220, "poppy": 300, "sunny": 290, "penny": 290, "oscar": 290, "frog": 200, "star": 0, "custom": 0}[k] * a["s"] / (0.74 if k == "papa" else 0.62 if k == "kid" else 0.5)
     if w <= 0: return
     h = max(0.0, gy - a["feet"]); f = clamp(1 - h / 500, 0.3, 1); w *= f
     d.ellipse([a["x"] - w / 2, gy - 18 * f, a["x"] + w / 2, gy + 18 * f], fill=col)
@@ -450,7 +464,7 @@ def cam_apply(img, sc):
     return out, (lambda x, y: ((x - x0) * z, (y - y0) * z))
 
 # ---------------- balloons, captions, cards ----------------
-BCOL = {"kid": (45, 110, 230), "papa": (40, 140, 80), "maple": (150, 72, 205), "pip": (225, 50, 60), "lulu": (225, 70, 140), "clover": (110, 85, 210), "ellie": (60, 140, 215), "gus": (215, 135, 15), "kip": (20, 150, 145), "dottie": (215, 35, 50), "ollie": (150, 95, 55), "rory": (230, 110, 20), "ziggy": (95, 165, 20), "tula": (20, 140, 155), "dex": (25, 160, 110), "cammy": (150, 60, 190), "fizz": (75, 150, 20), "poppy": (200, 30, 120), "sunny": (225, 130, 0), "penny": (220, 40, 80), "frog": (40, 150, 60), "star": (225, 150, 20), "all": (232, 52, 52)}
+BCOL = {"kid": (45, 110, 230), "papa": (40, 140, 80), "maple": (150, 72, 205), "pip": (225, 50, 60), "lulu": (225, 70, 140), "clover": (110, 85, 210), "ellie": (60, 140, 215), "gus": (215, 135, 15), "kip": (20, 150, 145), "dottie": (215, 35, 50), "ollie": (150, 95, 55), "rory": (230, 110, 20), "ziggy": (95, 165, 20), "tula": (20, 140, 155), "dex": (25, 160, 110), "cammy": (150, 60, 190), "fizz": (75, 150, 20), "poppy": (200, 30, 120), "sunny": (225, 130, 0), "penny": (220, 40, 80), "oscar": (10, 140, 150), "frog": (40, 150, 60), "star": (225, 150, 20), "all": (232, 52, 52)}
 def wrap(txt, n=20):
     words = txt.split(); lines = []; cur = ""
     for w in words:
