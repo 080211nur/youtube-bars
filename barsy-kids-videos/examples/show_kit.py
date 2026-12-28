@@ -3471,3 +3471,210 @@ def oscar_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **
     return img
 
 FRIEND_PITCH["oscar"] = 1.16
+
+# ---------------- HAZEL THE SQUIRREL (2026-12-29 friend) ----------------
+# a round CINNAMON-RED squirrel girl with a cream face and tummy, tall pointy ears with fluffy tufts, big HAZEL
+# (golden-brown) eyes, rosy cheeks, a little pink nose, small paws, big feet, a HUGE fluffy tail with a cream stripe,
+# and her signature: a brown ACORN-CAP HAT with a tiny stem and a green leaf. NO teeth ever (a smile, an 'o' mouth).
+# Super power: TAIL TWIRL (twirl=0..1: her tail swings up over her head and spins like a propeller -> she can hover
+# and blow a big WIND: dries Papa, flies kites, blows out candles, pushes things). puff=0..1 = puffed-up cheeks (blowing).
+# Catchphrase "Twirly-whirly... WHOOSH!"; signature sound = a rising whirr + whoosh + ding (hazel_twirl_sfx),
+# chitter = quick "chit-chit" chirps (hazel_chitter_sfx).
+HZ_R = (210, 105, 45); HZ_RD = (160, 70, 30); HZ_C = (252, 234, 205); HZ_A = (135, 88, 45); HZ_AD = (95, 60, 30)
+HZ_IR = (190, 135, 35); HZ_LF = (90, 180, 70)
+HZ_LW, HZ_LH = 1240, 1300
+_HZ_CX, _HZ_FT = 620, 1280
+
+def _hz_tail_pts(t, twirl, Y, bob):
+    """centre line of the fluffy tail (layer coords) + radii."""
+    pts = []
+    if twirl > 0.5:      # tail straight up behind her back to a propeller hub above the head
+        for k in range(10):
+            q = k / 9; pts.append((_HZ_CX + 150 - 150 * q, Y + 880 + bob - 820 * q, 62 - 20 * q))
+        return pts
+    sw = 14 * math.sin(t * 2.2); cx = _HZ_CX
+    def bz(p0, p1, p2, p3, q): return tuple((1 - q) ** 3 * a + 3 * (1 - q) ** 2 * q * b + 3 * (1 - q) * q * q * c + q ** 3 * e for a, b, c, e in zip(p0, p1, p2, p3))
+    A0, A1, A2, A3 = (cx + 140, Y + 930 + bob), (cx + 440, Y + 720 + bob), (cx + 470 + sw, Y + 40 + bob), (cx + 230 + sw, Y + 10 + bob)
+    B1, B2, B3 = (cx + 90 + sw, Y - 20 + bob), (cx + 70 + sw, Y + 110 + bob), (cx + 150 + sw, Y + 170 + bob)
+    for k in range(22):
+        q = k / 21; x, y = bz(A0, A1, A2, A3, q); pts.append((x, y, 62 + 70 * math.sin(math.pi * min(1.0, 0.15 + q * 0.8))))
+    for k in range(1, 9):
+        q = k / 8; x, y = bz(A3, B1, B2, B3, q); pts.append((x, y, 95 - 40 * q))
+    return pts
+
+def hazel_layer(s=1.0, t=0.0, mouth=0.0, laugh=False, blink=False, look=(0, 0), arm=30, arm_l=-30, run=0.0,
+                brows=0, shock=False, wink=False, twirl=0.0, puff=0.0, hat=True):
+    """arm / arm_l: 0 down, 90 out, 170 up. twirl 0..1 (>0.5 = the tail spins as a propeller above her head).
+    puff 0..1 = cheeks puffed (blowing). Unmirrored Hazel faces the viewer."""
+    Kx = 2; tw = clamp(twirl); pf = clamp(puff)
+    L = Image.new("RGBA", (HZ_LW * Kx, HZ_LH * Kx), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    def E(x0, y0, x1, y1, **kw):
+        if "width" in kw: kw["width"] = int(kw["width"] * Kx)
+        d.ellipse([x0 * Kx, y0 * Kx, max(x0 + 1, x1) * Kx, max(y0 + 1, y1) * Kx], **kw)
+    def C(x, y, r, **kw): E(x - r, y - r, x + r, y + r, **kw)
+    def LN(pts, c, w): d.line([(x * Kx, y * Kx) for x, y in pts], fill=c, width=max(1, int(w * Kx)), joint="curve")
+    def PG(pts, **kw): d.polygon([(x * Kx, y * Kx) for x, y in pts], **kw)
+    cx, ft = _HZ_CX, _HZ_FT
+    bob = 7 * math.sin(t * 3.4); Y = 200
+    # ---- the huge fluffy tail (behind) ----
+    pts = _hz_tail_pts(t, tw, Y, bob)
+    for (x, y, r) in pts: C(x, y, r + 9, fill=OUTL)
+    for (x, y, r) in pts: C(x, y, r, fill=HZ_R)
+    for j in range(2, len(pts) - 3):
+        (x0_, y0_, r0_), (x1_, y1_, r1_) = pts[j], pts[j + 1]; LN([(x0_, y0_), (x1_, y1_)], HZ_C, 0.55 * (r0_ + r1_) / 2)
+    for k, (x, y, r) in enumerate(pts[1:-2:3]):        # fluffy fur ticks on the outer edge
+        LN([(x + r * 0.75, y - r * 0.1), (x + r * 1.0, y - r * 0.35)], HZ_RD, 6)
+    if tw > 0.5:         # propeller: two fluffy blades spinning round the hub above her head
+        hx_, hy_ = cx, Y - 40 + bob; ang = t * 26
+        blur = Image.new("RGBA", L.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(blur)
+        bd.ellipse([(hx_ - 330) * Kx, (hy_ - 72) * Kx, (hx_ + 330) * Kx, (hy_ + 72) * Kx], fill=HZ_R + (130,), outline=OUTL + (200,), width=5 * Kx)
+        bd.ellipse([(hx_ - 220) * Kx, (hy_ - 46) * Kx, (hx_ + 220) * Kx, (hy_ + 46) * Kx], fill=HZ_C + (90,))
+        L.alpha_composite(blur); d = ImageDraw.Draw(L)
+        for j in range(2):
+            a = ang + j * math.pi; ex_, ey_ = hx_ + 300 * math.cos(a), hy_ + 62 * math.sin(a)
+            for k in range(6):
+                q = (k + 1) / 6; px_, py_ = hx_ + (ex_ - hx_) * q, hy_ + (ey_ - hy_) * q; r = 30 + 26 * math.sin(math.pi * q)
+                C(px_, py_, r + 7, fill=OUTL)
+            for k in range(6):
+                q = (k + 1) / 6; px_, py_ = hx_ + (ex_ - hx_) * q, hy_ + (ey_ - hy_) * q; r = 30 + 26 * math.sin(math.pi * q)
+                C(px_, py_, r, fill=HZ_R)
+        C(hx_, hy_, 40, fill=HZ_RD, outline=OUTL, width=7)
+        for k in range(3):     # whirr arcs
+            rr = 360 + 30 * k
+            d.arc([(hx_ - rr) * Kx, (hy_ - rr * 0.24) * Kx, (hx_ + rr) * Kx, (hy_ + rr * 0.24) * Kx], (ang * 57 + 120 * k) % 360, (ang * 57 + 120 * k + 50) % 360, fill=(255, 255, 255), width=6 * Kx)
+    # ---- legs + big feet ----
+    for sx in (-1, 1):
+        lift = 36 * max(0.0, math.sin(t * 12 + (0 if sx < 0 else math.pi))) * run
+        x0 = cx + sx * 110; y1 = ft - lift
+        E(x0 - 72, Y + 860 + bob - lift, x0 + 72, y1 - 25, fill=HZ_R, outline=OUTL, width=8)
+        E(x0 - 95 + sx * 25, y1 - 60, x0 + 95 + sx * 25, y1 + 4, fill=HZ_RD, outline=OUTL, width=8)
+        E(x0 - 60 + sx * 25, y1 - 48, x0 + 30 + sx * 25, y1 - 22, fill=(190, 100, 55))
+    # ---- body ----
+    by = Y + 720 + bob
+    E(cx - 235, by - 245, cx + 235, by + 235, fill=HZ_R, outline=OUTL, width=9)
+    E(cx - 160, by - 160, cx + 160, by + 210, fill=HZ_C)
+    # ---- arms with little paws ----
+    def limb(sx, ang):
+        a = math.radians(ang); sh = (cx + sx * 190, Y + 600 + bob); Ln = 160
+        hx, hy = sh[0] + sx * Ln * math.sin(a), sh[1] + Ln * math.cos(a)
+        LN([sh, (hx, hy)], OUTL, 74); LN([sh, (hx, hy)], HZ_R, 58)
+        C(hx, hy, 38, fill=HZ_RD, outline=OUTL, width=7)
+        ux, uy = (hx - sh[0]) / Ln, (hy - sh[1]) / Ln; px_, py_ = -uy, ux
+        for k in (-1, 1): LN([(hx + ux * 14 + px_ * 13 * k, hy + uy * 14 + py_ * 13 * k), (hx + ux * 34 + px_ * 16 * k, hy + uy * 34 + py_ * 16 * k)], OUTL, 5)
+    limb(-1, -arm_l); limb(1, arm)
+    # ---- head ----
+    hx0, hy0 = cx, Y + 330 + bob
+    for sx in (-1, 1):        # tall pointy ears with tufts
+        ex_ = hx0 + sx * 150
+        PG([(ex_ - 70, hy0 - 120), (ex_ + 70, hy0 - 120), (ex_ + sx * 30, hy0 - 330)], fill=HZ_R, outline=OUTL, width=8 * Kx)
+        PG([(ex_ - 36, hy0 - 135), (ex_ + 36, hy0 - 135), (ex_ + sx * 22, hy0 - 270)], fill=(255, 170, 170))
+        for k in (-1, 0, 1): LN([(ex_ + sx * 30, hy0 - 320), (ex_ + sx * 30 + 26 * k + sx * 18, hy0 - 380 - 10 * abs(k))], HZ_RD, 12)
+    E(hx0 - 235, hy0 - 205, hx0 + 235, hy0 + 205, fill=HZ_R, outline=OUTL, width=9)
+    E(hx0 - 185, hy0 - 95, hx0 + 185, hy0 + 195, fill=HZ_C)
+    # ---- acorn-cap hat (signature) ----
+    if hat:
+        E(hx0 - 165, hy0 - 270, hx0 + 165, hy0 - 120, fill=HZ_A, outline=OUTL, width=8)
+        for k in range(-3, 4):
+            LN([(hx0 + 45 * k - 30, hy0 - 250 + abs(k) * 6), (hx0 + 45 * k + 30, hy0 - 140)], HZ_AD, 5)
+            LN([(hx0 + 45 * k + 30, hy0 - 250 + abs(k) * 6), (hx0 + 45 * k - 30, hy0 - 140)], HZ_AD, 5)
+        E(hx0 - 175, hy0 - 160, hx0 + 175, hy0 - 112, fill=HZ_AD, outline=OUTL, width=7)
+        LN([(hx0, hy0 - 262), (hx0 + 14, hy0 - 312)], OUTL, 22); LN([(hx0, hy0 - 262), (hx0 + 14, hy0 - 312)], HZ_AD, 12)
+        PG([(hx0 + 14, hy0 - 300), (hx0 + 95, hy0 - 350), (hx0 + 150, hy0 - 300), (hx0 + 70, hy0 - 270)], fill=HZ_LF, outline=OUTL, width=6 * Kx)
+        LN([(hx0 + 25, hy0 - 297), (hx0 + 135, hy0 - 305)], (60, 140, 50), 5)
+    lx_, ly_ = look
+    shut_all = laugh or blink
+    for sx in (-1, 1):
+        ex, ey = hx0 + sx * 92, hy0 - 20
+        shut = shut_all or (wink and sx == 1)
+        if laugh: d.arc([(ex - 46) * Kx, (ey - 12) * Kx, (ex + 46) * Kx, (ey + 42) * Kx], 200, 340, fill=OUTL, width=11 * Kx)
+        elif shut: d.arc([(ex - 46) * Kx, (ey - 26) * Kx, (ex + 46) * Kx, (ey + 22) * Kx], 20, 160, fill=OUTL, width=10 * Kx)
+        else:
+            rr = 1.12 if shock else 1.0
+            E(ex - 56 * rr, ey - 66 * rr, ex + 56 * rr, ey + 66 * rr, fill=(255, 255, 255), outline=OUTL, width=7)
+            ix, iy = ex + lx_ * 0.8, ey + ly_ * 0.8 + 6
+            C(ix, iy, 40, fill=HZ_IR); C(ix, iy, 23, fill=(25, 18, 10))
+            C(ix + 13, iy - 16, 13, fill=(255, 255, 255)); C(ix - 10, iy + 13, 6, fill=(255, 255, 255))
+            for k in (-1, 0, 1):   # lashes
+                LN([(ex + sx * (30 + 14 * k), ey - 62 * rr), (ex + sx * (40 + 20 * k), ey - 84 * rr)], OUTL, 5)
+        lift = 22 if brows == 1 else 0; sad = brows == 2
+        d.arc([(ex - 44) * Kx, (ey - 112 - lift) * Kx, (ex + 44) * Kx, (ey - 78 - lift) * Kx],
+              200 + (20 * sx if sad else 0), 340 + (20 * sx if sad else 0), fill=OUTL, width=8 * Kx)
+    bl = Image.new("RGBA", L.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(bl)
+    for sx in (-1, 1): bd.ellipse([(hx0 + sx * 160 - 36) * Kx, (hy0 + 55) * Kx, (hx0 + sx * 160 + 36) * Kx, (hy0 + 92) * Kx], fill=(255, 110, 120, 170))
+    L.alpha_composite(bl); d = ImageDraw.Draw(L)
+    # ---- muzzle: puffy cheeks + pink nose ----
+    my = hy0 + 85; cr = 62 + 40 * pf
+    for sx in (-1, 1): E(hx0 + sx * 52 - cr, my - 45 - 12 * pf, hx0 + sx * 52 + cr, my + 45 + 18 * pf, fill=(255, 244, 222), outline=OUTL, width=6)
+    E(hx0 - 30, my - 66, hx0 + 30, my - 26, fill=(240, 110, 130), outline=OUTL, width=6); C(hx0 - 10, my - 54, 7, fill=(255, 210, 220))
+    for sx in (-1, 1):
+        for k in (-1, 1): LN([(hx0 + sx * (100 + 40 * pf), my + 10 * k), (hx0 + sx * (200 + 40 * pf), my - 14 + 24 * k)], OUTL, 4)
+    if pf > 0.3:
+        C(hx0, my + 62 + 10 * pf, 18, fill=(150, 40, 50), outline=OUTL, width=6)
+    else:
+        op = 0.0 if not (mouth > 0.08 or shock or laugh) else (0.85 if laugh else max(mouth, 0.7 if shock else 0))
+        if op > 0:
+            E(hx0 - 48, my + 44, hx0 + 48, my + 70 + 64 * op, fill=(150, 40, 50), outline=OUTL, width=7)
+            E(hx0 - 26, my + 56 + 32 * op, hx0 + 26, my + 70 + 56 * op, fill=(255, 120, 140))
+        else:
+            d.arc([(hx0 - 46) * Kx, (my + 16) * Kx, (hx0 + 46) * Kx, (my + 64) * Kx], 25, 155, fill=OUTL, width=7 * Kx)
+    return L.resize((max(2, int(HZ_LW * s)), max(2, int(HZ_LH * s))), Image.LANCZOS)
+
+def hazel(img, x, base, s=0.42, t=0.0, mirror=False, tilt=0.0, hop=0.0, **kw):
+    """paste Hazel with her feet at (x, base)."""
+    L = hazel_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    up = hop * 70 * s / 0.5 * abs(math.sin(t * 7)) if hop > 0 else 0.0
+    if abs(tilt) > 0.1: L = L.rotate(tilt, resample=Image.BICUBIC, center=(L.width / 2, L.height * 0.97))
+    img.paste(L, (int(x - L.width / 2), int(base - L.height + (HZ_LH - _HZ_FT) * s - up)), L)
+    return L
+
+def hazel_head_top(x, base, s): return x, base - (_HZ_FT - 330) * s
+def hazel_head(x, base, s): return x, base - (_HZ_FT - 530) * s
+def hazel_hub(x, base, s): return x, base - (_HZ_FT - 160) * s       # propeller hub when twirl > 0.5 (scene coords)
+
+def _whirr(dur=1.0, f0=90.0, f1=260.0):
+    n = int(dur * SR); tt = np.arange(n) / SR; q = tt / dur
+    f = f0 + (f1 - f0) * q ** 0.7; ph = 2 * np.pi * np.cumsum(f) / SR
+    trem = 0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(8 + 30 * q) / SR)
+    rng = np.random.default_rng(7); nz = np.convolve(rng.standard_normal(n), np.ones(18) / 18, "same")
+    env = np.minimum(1, tt / 0.08) * np.minimum(1, (dur - tt) / 0.15)
+    return (0.5 * np.sign(np.sin(ph)) * 0.4 + 0.6 * np.sin(ph) + 0.5 * nz) * trem * env
+
+def _chit(f=2600.0, dur=0.07):
+    n = int(dur * SR); tt = np.arange(n) / SR; fr = f * (1 - 0.25 * tt / dur)
+    ph = 2 * np.pi * np.cumsum(fr) / SR
+    return np.sin(ph) * np.sin(np.pi * tt / dur) ** 1.5
+
+def hazel_twirl(amp=0.2):
+    """'Twirly-whirly... WHOOSH!': chit-chit, a rising propeller whirr, a whoosh and a sparkly ding."""
+    dur = 2.0; out = np.zeros(int(dur * SR)); tt = np.arange(len(out)) / SR
+    for k in range(3):
+        q = _chit(2500.0 + 300 * k); a = int(0.11 * k * SR); out[a:a + len(q)] += q * 0.35
+    w = _whirr(1.2); a = int(0.35 * SR); out[a:a + len(w)] += w * 0.45
+    rng = np.random.default_rng(11); n = int(0.6 * SR); nz = rng.standard_normal(n)
+    nz = np.convolve(nz, np.ones(6) / 6, "same") * np.sin(np.pi * np.arange(n) / n) ** 2
+    a = int(1.2 * SR); out[a:a + n] += nz * 0.5
+    for k, f in enumerate((1568.0, 2093.0, 2637.0)):
+        a = int((1.55 + 0.07 * k) * SR); sg = tt[:len(out) - a]
+        out[a:] += np.sin(2 * np.pi * f * sg) * np.exp(-sg * 6) * 0.2
+    return out * amp
+
+def hazel_twirl_sfx(mix, st, amp=0.2): mix.add(st, hazel_twirl(amp))
+def hazel_whirr_sfx(mix, st, dur=1.0, amp=0.1): mix.add(st, _whirr(dur, 160.0, 230.0) * amp)
+def hazel_chitter_sfx(mix, st, amp=0.12, n=4):
+    for k in range(n): mix.add(st + 0.1 * k, _chit(2400.0 + 260 * (k % 3)) * amp)
+
+def hazel_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **kw):
+    """Hazel with a thick white sticker outline (covers/thumbnails)."""
+    from PIL import ImageFilter
+    L = hazel_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    if abs(tilt) > 0.1: L = L.rotate(tilt, expand=True, resample=Image.BICUBIC)
+    bb = L.getbbox()
+    if bb: L = L.crop((bb[0], bb[1], bb[2], bb[3]))
+    m = Image.fromarray((np.array(L)[:, :, 3] > 160).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(outline * 2 + 1))
+    W2 = Image.new("RGBA", L.size, (255, 255, 255, 0)); W2.putalpha(m)
+    pos = (int(x - L.width / 2), int(feet - L.height)); img.paste(W2, pos, W2); img.paste(L, pos, L)
+    return img
+
+FRIEND_PITCH["hazel"] = 1.26

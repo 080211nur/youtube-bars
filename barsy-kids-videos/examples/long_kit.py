@@ -319,3 +319,33 @@ def juggle_loop(d, x, y, t, items, w=260, h=220, draw=None):
         else:
             d.ellipse([ix - 22, iy - 22, ix + 22, iy + 22], fill=it, outline=OUTL, width=4)
             d.ellipse([ix - 12, iy - 14, ix - 4, iy - 6], fill=(255, 255, 255))
+
+
+# ---------------- Hazel the Squirrel (2026-12-29): TAIL TWIRL wind ----------------
+HZC = (200, 85, 25)
+def twirl(mix, st, amp=0.2): S.hazel_twirl_sfx(mix, st, amp)
+def whirr(mix, st, dur=1.0, amp=0.1): S.hazel_whirr_sfx(mix, st, dur, amp)
+def chitter(mix, st, amp=0.12, n=4): S.hazel_chitter_sfx(mix, st, amp, n)
+LEAFC = [(240, 150, 40), (230, 80, 50), (250, 200, 60), (120, 190, 70)]
+def wind(d, x0, y0, x1, y1, k=1.0, t=0.0, w=150, leaves=True, n=5):
+    """a gust from (x0, y0) to (x1, y1): wavy white streaks with curly ends flowing along the way + spinning leaves.
+    k 0..1 = strength (fades the gust in/out)."""
+    if k <= 0.02: return
+    dx, dy = x1 - x0, y1 - y0; Ln = math.hypot(dx, dy) or 1.0; ux, uy = dx / Ln, dy / Ln; px, py = -uy, ux
+    for j in range(n):
+        off = (j - (n - 1) / 2) / max(1, (n - 1) / 2) * w * 0.5
+        ph = (t * 1.6 + j * 0.37) % 1.0; a0 = ph * 0.75; a1 = min(1.0, a0 + 0.3 * k + 0.05)
+        pts = []
+        for i in range(12):
+            q = a0 + (a1 - a0) * i / 11; wav = 18 * math.sin(q * 14 + t * 6 + j)
+            pts.append((x0 + dx * q + px * (off + wav), y0 + dy * q + py * (off + wav)))
+        d.line(pts, fill=(255, 255, 255), width=max(3, int(10 * k)), joint="curve")
+        ex, ey = pts[-1]; r = 18 * k + 6
+        d.arc([ex - r, ey - r, ex + r, ey + r], 200, 520 % 360 + 160, fill=(255, 255, 255), width=max(3, int(7 * k)))
+    if leaves:
+        for j in range(4):
+            q = (t * 0.9 + j * 0.25) % 1.0; lx = x0 + dx * q + px * w * 0.4 * math.sin(q * 9 + j); ly = y0 + dy * q + py * w * 0.4 * math.sin(q * 9 + j)
+            a = t * 8 + j * 1.7; ca, sa = math.cos(a), math.sin(a); col = LEAFC[j % 4]
+            pts = [(lx + 26 * ca, ly + 26 * sa), (lx - 10 * sa, ly + 10 * ca), (lx - 26 * ca, ly - 26 * sa), (lx + 10 * sa, ly - 10 * ca)]
+            d.polygon(pts, fill=col, outline=OUTL); d.line([pts[0], pts[2]], fill=OUTL, width=2)
+def hover(t, amp=16.0, sp=2.6): return amp * math.sin(t * sp)
