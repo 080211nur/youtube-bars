@@ -3678,3 +3678,199 @@ def hazel_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **
     return img
 
 FRIEND_PITCH["hazel"] = 1.26
+
+# ---------------- POM THE PANDA (2026-12-30 friend) ----------------
+# a round, chubby PANDA boy: snow-white head + tummy, charcoal ears, droopy eye patches, arms, legs and a shoulder band,
+# big shiny brown eyes, a little black button nose, pink cheeks, and his signature: a bright YELLOW knitted BEANIE with
+# a big TEAL POM-POM on top. NO teeth ever (a smile, an 'o' mouth).
+# Super power: ROLY-POLY (roll=0..1, > 0.5 = he curls up into a round ball; the scene rotates him with rot/cy so he rolls
+# like a bowling ball, knocks things over, rolls up ramps, packs snow ...). dizzy=True = swirly eyes after rolling.
+# Catchphrase "Roly-poly... ROLL!"; signature sound = a rumbly roll + a rising "wheee" + a boing (pom_roll_sfx),
+# giggle = quick "hee-hee" chirps (pom_giggle_sfx).
+PM_W = (250, 250, 252); PM_T = (236, 238, 244); PM_K = (52, 52, 66); PM_KL = (95, 95, 115)
+PM_HAT = (255, 205, 45); PM_HATD = (228, 165, 25); PM_POM = (40, 185, 195); PM_POMD = (25, 140, 150); PM_IR = (120, 75, 40)
+PM_LW, PM_LH = 1240, 1300
+_PM_CX, _PM_FT = 620, 1280
+PM_BALL_C, PM_BALL_R = 650, 330           # ball pose: centre y + radius in layer coords
+
+def _pm_face(E, C, LN, d, Kx, hx0, hy0, look, laugh, blink, wink, shock, brows, mouth, dizzy, t, R=1.0):
+    """eye patches + eyes + nose + mouth + cheeks of Pom (head centre hx0, hy0; R = scale)."""
+    for sx in (-1, 1):       # droopy charcoal eye patches
+        ex, ey = hx0 + sx * 96 * R, hy0 + 4 * R
+        E(ex - 72 * R, ey - 78 * R, ex + 72 * R, ey + 92 * R, fill=PM_K)
+        E(ex + sx * 14 * R - 62 * R, ey - 30 * R, ex + sx * 14 * R + 62 * R, ey + 112 * R, fill=PM_K)
+    lx_, ly_ = look
+    for sx in (-1, 1):
+        ex, ey = hx0 + sx * 92 * R, hy0 + 10 * R
+        shut = laugh or blink or (wink and sx == 1)
+        if dizzy:
+            for k in range(3):
+                rr = (14 + 13 * k) * R; a0 = (t * 400 + 120 * k) % 360
+                d.arc([(ex - rr) * Kx, (ey - rr) * Kx, (ex + rr) * Kx, (ey + rr) * Kx], a0, a0 + 250, fill=(255, 255, 255), width=int(6 * R * Kx))
+        elif laugh: d.arc([(ex - 40 * R) * Kx, (ey - 8 * R) * Kx, (ex + 40 * R) * Kx, (ey + 40 * R) * Kx], 200, 340, fill=(255, 255, 255), width=int(10 * R * Kx))
+        elif shut: d.arc([(ex - 40 * R) * Kx, (ey - 24 * R) * Kx, (ex + 40 * R) * Kx, (ey + 20 * R) * Kx], 20, 160, fill=(255, 255, 255), width=int(9 * R * Kx))
+        else:
+            rr = 1.14 if shock else 1.0
+            E(ex - 46 * R * rr, ey - 52 * R * rr, ex + 46 * R * rr, ey + 52 * R * rr, fill=(255, 255, 255), outline=OUTL, width=6 * R)
+            ix, iy = ex + lx_ * 0.7 * R, ey + ly_ * 0.7 * R + 6 * R
+            C(ix, iy, 33 * R, fill=PM_IR); C(ix, iy, 19 * R, fill=(25, 18, 10))
+            C(ix + 11 * R, iy - 13 * R, 11 * R, fill=(255, 255, 255)); C(ix - 9 * R, iy + 11 * R, 5 * R, fill=(255, 255, 255))
+        lift = 20 if brows == 1 else 0; sad = brows == 2
+        d.arc([(ex - 40 * R) * Kx, (ey - (118 + lift) * R) * Kx, (ex + 40 * R) * Kx, (ey - (86 + lift) * R) * Kx],
+              200 + (20 * sx if sad else 0), 340 + (20 * sx if sad else 0), fill=PM_K, width=int(9 * R * Kx))
+    # muzzle bump + nose + cheeks
+    my = hy0 + 112 * R
+    E(hx0 - 88 * R, my - 52 * R, hx0 + 88 * R, my + 58 * R, fill=(255, 255, 255), outline=(215, 215, 225), width=3 * R)
+    d.rounded_rectangle([(hx0 - 30 * R) * Kx, (my - 46 * R) * Kx, (hx0 + 30 * R) * Kx, (my - 12 * R) * Kx], radius=int(16 * R * Kx), fill=PM_K, outline=OUTL, width=int(4 * R * Kx))
+    C(hx0 - 10 * R, my - 36 * R, 6 * R, fill=(150, 150, 170))
+    op = 0.0 if not (mouth > 0.08 or shock or laugh) else (0.85 if laugh else max(mouth, 0.7 if shock else 0))
+    if op > 0:
+        E(hx0 - 36 * R, my - 4 * R, hx0 + 36 * R, my + (18 + 46 * op) * R, fill=(150, 40, 50), outline=OUTL, width=6 * R)
+        E(hx0 - 20 * R, my + (6 + 22 * op) * R, hx0 + 20 * R, my + (16 + 40 * op) * R, fill=(255, 120, 140))
+    else:
+        LN([(hx0, my - 12 * R), (hx0, my + 6 * R)], OUTL, 5 * R)
+        d.arc([(hx0 - 40 * R) * Kx, (my - 26 * R) * Kx, (hx0) * Kx, (my + 20 * R) * Kx], 20, 160, fill=OUTL, width=int(6 * R * Kx))
+        d.arc([(hx0) * Kx, (my - 26 * R) * Kx, (hx0 + 40 * R) * Kx, (my + 20 * R) * Kx], 20, 160, fill=OUTL, width=int(6 * R * Kx))
+
+def _pm_hat(E, C, LN, PG, hx0, top, R=1.0, t=0.0):
+    """yellow knitted beanie (dome from top to top + 170R) + teal pom-pom."""
+    dome = [(hx0 + 205 * R * math.cos(a), top + 150 * R - 150 * R * math.sin(a)) for a in [math.pi * k / 24 for k in range(25)]]
+    PG(dome, fill=PM_HAT, outline=OUTL, width=8 * R); LN(dome, OUTL, 8 * R)
+    for k in range(-3, 4):
+        LN([(hx0 + 42 * k * R, top + 22 * R + abs(k) * 9 * R), (hx0 + 46 * k * R, top + 150 * R)], PM_HATD, 6 * R)
+    E(hx0 - 222 * R, top + 120 * R, hx0 + 222 * R, top + 195 * R, fill=PM_HATD, outline=OUTL, width=7 * R)
+    for k in range(-5, 6): LN([(hx0 + 38 * k * R, top + 132 * R), (hx0 + 38 * k * R, top + 184 * R)], (205, 140, 15), 5 * R)
+    wob = 6 * math.sin(t * 5)
+    px, py = hx0 + wob * R, top - 18 * R
+    for k in range(9):
+        a = k * 2 * math.pi / 9; C(px + 34 * R * math.cos(a), py + 30 * R * math.sin(a), 30 * R, fill=OUTL)
+    for k in range(9):
+        a = k * 2 * math.pi / 9; C(px + 34 * R * math.cos(a), py + 30 * R * math.sin(a), 24 * R, fill=PM_POM)
+    C(px, py, 36 * R, fill=PM_POM); C(px - 14 * R, py - 14 * R, 12 * R, fill=(150, 230, 235))
+
+def pom_layer(s=1.0, t=0.0, mouth=0.0, laugh=False, blink=False, look=(0, 0), arm=30, arm_l=-30, run=0.0,
+              brows=0, shock=False, wink=False, roll=0.0, hat=True, dizzy=False):
+    """arm / arm_l: 0 down, 90 out, 170 up. roll > 0.5 = curled up into a ball (centre PM_BALL_C, radius PM_BALL_R in
+    layer coords; spin it with rot). dizzy = swirly eyes. Unmirrored Pom faces the viewer."""
+    Kx = 2
+    L = Image.new("RGBA", (PM_LW * Kx, PM_LH * Kx), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    def E(x0, y0, x1, y1, **kw):
+        if "width" in kw: kw["width"] = max(1, int(kw["width"] * Kx))
+        d.ellipse([x0 * Kx, y0 * Kx, max(x0 + 1, x1) * Kx, max(y0 + 1, y1) * Kx], **kw)
+    def C(x, y, r, **kw): E(x - r, y - r, x + r, y + r, **kw)
+    def LN(pts, c, w): d.line([(x * Kx, y * Kx) for x, y in pts], fill=c, width=max(1, int(w * Kx)), joint="curve")
+    def PG(pts, **kw):
+        if "width" in kw: kw["width"] = max(1, int(kw["width"] * Kx))
+        d.polygon([(x * Kx, y * Kx) for x, y in pts], **kw)
+    cx = _PM_CX
+    if roll > 0.5:
+        # ---- the ROLY-POLY ball: a round white ball, charcoal band + tucked paws, the face peeking out ----
+        bc, R = PM_BALL_C, PM_BALL_R
+        for sx in (-1, 1): C(cx + sx * 190, bc - 250, 72, fill=PM_K, outline=OUTL, width=8)       # ears
+        C(cx, bc, R, fill=PM_W, outline=OUTL, width=10)
+        d.chord([(cx - R) * Kx, (bc - R) * Kx, (cx + R) * Kx, (bc + R) * Kx], 20, 160, fill=PM_K)    # charcoal belly band
+        d.arc([(cx - R) * Kx, (bc - R) * Kx, (cx + R) * Kx, (bc + R) * Kx], 0, 360, fill=OUTL, width=10 * Kx)
+        for sx in (-1, 1):       # tucked paws + foot pads
+            C(cx + sx * 150, bc + 170, 70, fill=PM_K, outline=OUTL, width=7)
+            C(cx + sx * 150, bc + 180, 32, fill=PM_KL)
+            for k in (-1, 0, 1): C(cx + sx * 150 + 26 * k, bc + 138, 11, fill=PM_KL)
+        for k in range(3):       # speed arcs inside the ball
+            a0 = (t * 600 + 120 * k) % 360
+            d.arc([(cx - R + 30) * Kx, (bc - R + 30) * Kx, (cx + R - 30) * Kx, (bc + R - 30) * Kx], a0, a0 + 40, fill=(200, 205, 220), width=8 * Kx)
+        _pm_face(E, C, LN, d, Kx, cx, bc - 70, look, laugh or not dizzy, blink, wink, False, 0, mouth if mouth > 0.1 else 0.0, dizzy, t, 0.8)
+        if hat: _pm_hat(E, C, LN, PG, cx, bc - R - 20, 0.8, t)
+        return L.resize((max(2, int(PM_LW * s)), max(2, int(PM_LH * s))), Image.LANCZOS)
+    bob = 7 * math.sin(t * 3.2); Y = 200
+    # ---- legs + big round feet ----
+    for sx in (-1, 1):
+        lift = 36 * max(0.0, math.sin(t * 12 + (0 if sx < 0 else math.pi))) * run
+        x0 = cx + sx * 120; y1 = ft = _PM_FT - lift
+        E(x0 - 85, Y + 880 + bob - lift, x0 + 85, y1 - 20, fill=PM_K, outline=OUTL, width=8)
+        E(x0 - 100 + sx * 20, y1 - 80, x0 + 100 + sx * 20, y1 + 4, fill=PM_K, outline=OUTL, width=8)
+        E(x0 - 46 + sx * 20, y1 - 62, x0 + 46 + sx * 20, y1 - 14, fill=PM_KL)
+    # ---- chubby body + charcoal shoulder band ----
+    by = Y + 770 + bob
+    E(cx - 255, by - 250, cx + 255, by + 235, fill=PM_W, outline=OUTL, width=9)
+    d.chord([(cx - 255) * Kx, (by - 250) * Kx, (cx + 255) * Kx, (by + 235) * Kx], 195, 345, fill=PM_K)
+    d.arc([(cx - 255) * Kx, (by - 250) * Kx, (cx + 255) * Kx, (by + 235) * Kx], 0, 360, fill=OUTL, width=9 * Kx)
+    E(cx - 165, by - 120, cx + 165, by + 200, fill=PM_T)
+    # ---- arms (charcoal) with round paws ----
+    def limb(sx, ang):
+        a = math.radians(ang); sh = (cx + sx * 200, Y + 640 + bob); Ln = 170
+        hx, hy = sh[0] + sx * Ln * math.sin(a), sh[1] + Ln * math.cos(a)
+        LN([sh, (hx, hy)], OUTL, 96); LN([sh, (hx, hy)], PM_K, 80)
+        C(hx, hy, 50, fill=PM_K, outline=OUTL, width=7); C(hx, hy + 4, 22, fill=PM_KL)
+    limb(-1, -arm_l); limb(1, arm)
+    # ---- head ----
+    hx0, hy0 = cx, Y + 360 + bob
+    for sx in (-1, 1): C(hx0 + sx * 200, hy0 - 140, 78, fill=PM_K, outline=OUTL, width=8)    # round ears (peek out of the beanie)
+    E(hx0 - 250, hy0 - 225, hx0 + 250, hy0 + 220, fill=PM_W, outline=OUTL, width=9)
+    if hat: _pm_hat(E, C, LN, PG, hx0, hy0 - 320, 1.0, t)
+    bl = Image.new("RGBA", L.size, (0, 0, 0, 0)); bd = ImageDraw.Draw(bl)
+    for sx in (-1, 1): bd.ellipse([(hx0 + sx * 178 - 40) * Kx, (hy0 + 95) * Kx, (hx0 + sx * 178 + 40) * Kx, (hy0 + 135) * Kx], fill=(255, 120, 150, 170))
+    L.alpha_composite(bl); d = ImageDraw.Draw(L)
+    _pm_face(E, C, LN, d, Kx, hx0, hy0, look, laugh, blink, wink, shock, brows, mouth, dizzy, t, 1.0)
+    return L.resize((max(2, int(PM_LW * s)), max(2, int(PM_LH * s))), Image.LANCZOS)
+
+def pom(img, x, base, s=0.42, t=0.0, mirror=False, tilt=0.0, hop=0.0, **kw):
+    """paste Pom with his feet (or the bottom of his ball) at (x, base)."""
+    L = pom_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    up = hop * 70 * s / 0.5 * abs(math.sin(t * 7)) if hop > 0 else 0.0
+    bottom = _PM_FT if kw.get("roll", 0.0) <= 0.5 else PM_BALL_C + PM_BALL_R
+    if abs(tilt) > 0.1: L = L.rotate(tilt, resample=Image.BICUBIC, center=(L.width / 2, bottom * s))
+    img.paste(L, (int(x - L.width / 2), int(base - bottom * s - up)), L)
+    return L
+
+def pom_head_top(x, base, s): return x, base - (_PM_FT - 250) * s
+def pom_head(x, base, s): return x, base - (_PM_FT - 560) * s
+def pom_ball_cy(base, s): return base - PM_BALL_R * s          # rot centre (scene y) for a ball resting on base
+
+def _rumble(dur=1.0, rate=7.0, seed=5):
+    n = int(dur * SR); tt = np.arange(n) / SR; rng = np.random.default_rng(seed)
+    nz = np.convolve(rng.standard_normal(n), np.ones(60) / 60, "same")
+    am = 0.55 + 0.45 * np.sin(2 * np.pi * rate * tt) ** 2
+    body = np.sin(2 * np.pi * np.cumsum(70 + 10 * np.sin(2 * np.pi * rate * tt)) / SR)
+    env = np.minimum(1, tt / 0.08) * np.minimum(1, (dur - tt) / 0.12)
+    return (2.2 * nz + 0.5 * body) * am * env
+
+def _wheee(dur=0.7, f0=500.0, f1=1300.0):
+    n = int(dur * SR); tt = np.arange(n) / SR; q = tt / dur
+    f = f0 + (f1 - f0) * q ** 0.8 + 25 * np.sin(2 * np.pi * 6 * tt)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * q) ** 0.7
+
+def _boing(dur=0.45, f=240.0):
+    n = int(dur * SR); tt = np.arange(n) / SR
+    fr = f * (1 + 0.6 * np.exp(-tt * 9) * np.sin(2 * np.pi * 16 * tt))
+    return np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-tt * 6)
+
+def pom_roll(amp=0.2):
+    """'Roly-poly... ROLL!': two giggle chirps, a rumbly roll, a rising wheee and a boing."""
+    dur = 2.2; out = np.zeros(int(dur * SR))
+    for k in range(2):
+        q = _wheee(0.12, 900 + 200 * k, 1300 + 200 * k); a = int(0.13 * k * SR); out[a:a + len(q)] += q * 0.3
+    r = _rumble(1.3, 8.0); a = int(0.35 * SR); out[a:a + len(r)] += r * 0.5
+    w = _wheee(0.6); a = int(0.9 * SR); out[a:a + len(w)] += w * 0.3
+    b = _boing(); a = int(1.65 * SR); out[a:a + len(b)] += b * 0.5
+    return out * amp
+
+def pom_roll_sfx(mix, st, amp=0.2): mix.add(st, pom_roll(amp))
+def pom_rumble_sfx(mix, st, dur=1.0, amp=0.1): mix.add(st, _rumble(dur, 8.0, int(st * 7) % 50 + 3) * amp)
+def pom_giggle_sfx(mix, st, amp=0.12, n=3):
+    for k in range(n): mix.add(st + 0.14 * k, _wheee(0.11, 1000.0 + 120 * (k % 2), 1400.0 + 120 * (k % 2)) * amp)
+def pom_boing_sfx(mix, st, amp=0.2): mix.add(st, _boing() * amp)
+
+def pom_sticker(img, s, x, feet, outline=14, mirror=False, t=0.0, tilt=0.0, **kw):
+    """Pom with a thick white sticker outline (covers/thumbnails)."""
+    from PIL import ImageFilter
+    L = pom_layer(s, t, **kw)
+    if mirror: L = L.transpose(Image.FLIP_LEFT_RIGHT)
+    if abs(tilt) > 0.1: L = L.rotate(tilt, expand=True, resample=Image.BICUBIC)
+    bb = L.getbbox()
+    if bb: L = L.crop((bb[0], bb[1], bb[2], bb[3]))
+    m = Image.fromarray((np.array(L)[:, :, 3] > 160).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(outline * 2 + 1))
+    W2 = Image.new("RGBA", L.size, (255, 255, 255, 0)); W2.putalpha(m)
+    pos = (int(x - L.width / 2), int(feet - L.height)); img.paste(W2, pos, W2); img.paste(L, pos, L)
+    return img
+
+FRIEND_PITCH["pom"] = 1.18

@@ -349,3 +349,10 @@ def wind(d, x0, y0, x1, y1, k=1.0, t=0.0, w=150, leaves=True, n=5):
             pts = [(lx + 26 * ca, ly + 26 * sa), (lx - 10 * sa, ly + 10 * ca), (lx - 26 * ca, ly - 26 * sa), (lx + 10 * sa, ly - 10 * ca)]
             d.polygon(pts, fill=col, outline=OUTL); d.line([pts[0], pts[2]], fill=OUTL, width=2)
 def hover(t, amp=16.0, sp=2.6): return amp * math.sin(t * sp)
+
+# ---- Pom the Panda (2026-12-30) ----
+PMC = (60, 60, 85)
+def roll(mix, st, amp=0.2): S.pom_roll_sfx(mix, st, amp)
+def rumble(mix, st, dur=1.0, amp=0.1): S.pom_rumble_sfx(mix, st, dur, amp)
+def giggle(mix, st, amp=0.12, n=3): S.pom_giggle_sfx(mix, st, amp, n)
+def pboing(mix, st, amp=0.2): S.pom_boing_sfx(mix, st, amp)
